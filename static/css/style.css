@@ -277,6 +277,15 @@ a:hover {
 .filters-container {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.filters-left {
+    display: flex;
+    align-items: center;
     gap: 0.75rem;
     flex-wrap: wrap;
 }
@@ -1183,5 +1192,115 @@ a:hover {
 }
 .mock-action-item:nth-child(4):hover {
     color: #1d9bf0; /* share */
+}
+
+/* --- Theme Toggle Switch --- */
+.theme-switch-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-left: 0.5rem;
+}
+
+.theme-label-text {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-secondary);
+}
+
+.theme-switch {
+    position: relative;
+    display: inline-block;
+    width: 3.5rem;
+    height: 1.875rem;
+    cursor: pointer;
+}
+
+.theme-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-bg-tertiary);
+    border: 1px solid var(--color-border);
+    transition: var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.5rem;
+}
+
+.slider.round {
+    border-radius: 2rem;
+}
+
+.slider::before {
+    position: absolute;
+    content: "";
+    height: 1.375rem;
+    width: 1.375rem;
+    left: 0.2rem;
+    bottom: 0.175rem;
+    background-color: var(--color-accent);
+    transition: transform var(--transition-fast) cubic-bezier(0.4, 0, 0.2, 1), background-color var(--transition-fast);
+    border-radius: 50%;
+    z-index: 2;
+}
+
+/* Icons inside slider */
+.slider-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--color-text-tertiary);
+    z-index: 1;
+    transition: color var(--transition-fast);
+}
+
+/* Checked State (Light Mode) */
+input:checked + .slider::before {
+    transform: translateX(1.65rem);
+    background-color: #f59e0b; /* Yellow sun accent */
+}
+
+input:checked + .slider .sun-icon-small {
+    color: #ffffff;
+}
+
+input:not(:checked) + .slider .moon-icon-small {
+    color: #ffffff;
+}
+
+/* Light mode specific background enhancements for slider */
+[data-theme="light"] .slider {
+    background-color: #e2e8f0;
+}
+
+/* --- Search Term Highlighting --- */
+mark {
+    background-color: rgba(6, 182, 212, 0.25); /* Cyan highlight translucent */
+    color: inherit;
+    padding: 0.125rem 0.25rem;
+    border-radius: 0.25rem;
+    font-weight: 500;
+}
+
+[data-theme="light"] mark {
+    background-color: rgba(8, 145, 178, 0.2);
+}
+
+/* --- Copied Success State --- */
+.btn-copy-card.copied {
+    background-color: rgba(16, 185, 129, 0.1) !important;
+    color: #10b981 !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
 }
 

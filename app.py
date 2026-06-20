@@ -1,5 +1,7 @@
 import time
 import re
+import os
+import subprocess
 import requests
 import feedparser
 from flask import Flask, jsonify, render_template, request
@@ -7,6 +9,11 @@ from flask import Flask, jsonify, render_template, request
 app = Flask(__name__)
 
 FEED_URL = "https://docs.cloud.google.com/feeds/bigquery-release-notes.xml"
+
+# Ensure backups folder exists
+BACKUP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backups')
+if not os.path.exists(BACKUP_DIR):
+    os.makedirs(BACKUP_DIR)
 
 # In-memory cache
 cache = {
@@ -141,6 +148,53 @@ def get_releases():
             response.raise_for_status()
             
             updates = parse_feed_content(response.text)
+            
+            # Save backup of the parsed updates in PDF format named by date
+            today_str = time.strftime("%Y-%m-%d")
+            backup_pdf = os.path.join(BACKUP_DIR, f"feed_{today_str}.pdf")
+            temp_txt = os.path.join(BACKUP_DIR, f"temp_feed_{today_str}.txt")
+            
+            try:
+                # Compile a readable plain text report of the release notes
+                report_lines = [
+                    "============================================================",
+                    "            GOOGLE CLOUD BIGQUERY RELEASE NOTES BACKUP",
+                    f"            Backup Date: {today_str}",
+                    "============================================================",
+                    ""
+                ]
+                for upd in updates:
+                    report_lines.extend([
+                        f"Date: {upd['date']}",
+                        f"Type: {upd['type']}",
+                        "-" * 60,
+                        upd['text'],
+                        "~" * 60,
+                        ""
+                    ])
+                
+                # Write to temp file
+                with open(temp_txt, "w", encoding="utf-8") as f:
+                    f.write("\n".join(report_lines))
+                
+                # Convert temp file to PDF using macOS built-in cupsfilter
+                with open(backup_pdf, "wb") as pdf_out:
+                    subprocess.run(
+                        ["cupsfilter", temp_txt],
+                        stdout=pdf_out,
+                        stderr=subprocess.DEVNULL,
+                        check=True
+                    )
+            except Exception as backup_err:
+                app.logger.error(f"Error generating PDF backup file: {backup_err}")
+            finally:
+                # Clean up temporary file
+                if os.path.exists(temp_txt):
+                    try:
+                        os.remove(temp_txt)
+                    except Exception:
+                        pass
+
             cache["data"] = updates
             cache["last_updated"] = current_time
         except Exception as e:

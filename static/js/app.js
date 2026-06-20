@@ -12,9 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- DOM Elements ---
     const elements = {
-        themeToggle: document.getElementById('theme-toggle'),
-        moonIcon: document.querySelector('.moon-icon'),
-        sunIcon: document.querySelector('.sun-icon'),
+        themeCheckbox: document.getElementById('theme-checkbox'),
         btnRefresh: document.getElementById('btn-refresh'),
         spinnerIcon: document.getElementById('spinner-icon'),
         updateStatus: document.getElementById('update-status'),
@@ -26,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         errorBanner: document.getElementById('error-banner'),
         errorMessage: document.getElementById('error-message'),
         btnRetry: document.getElementById('btn-retry'),
+        btnExportCsv: document.getElementById('btn-export-csv'),
         floatingSelectionBar: document.getElementById('floating-selection-bar'),
         selectionCount: document.getElementById('selection-count'),
         btnClearSelection: document.getElementById('btn-clear-selection'),
@@ -42,7 +41,9 @@ document.addEventListener('DOMContentLoaded', () => {
         btnPublishTweet: document.getElementById('btn-publish-tweet'),
         btnCloseModal: document.getElementById('btn-close-modal'),
         toast: document.getElementById('toast'),
-        mockTweetTextContent: document.getElementById('mock-tweet-text-content')
+        mockTweetTextContent: document.getElementById('mock-tweet-text-content'),
+        btnResetFilters: document.getElementById('btn-reset-filters'),
+        btnSelectAllVisible: document.getElementById('btn-select-all-visible')
     };
 
     // --- Theme Logic ---
@@ -59,18 +60,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.theme);
-        if (state.theme === 'dark') {
-            elements.moonIcon.style.display = 'block';
-            elements.sunIcon.style.display = 'none';
-        } else {
-            elements.moonIcon.style.display = 'none';
-            elements.sunIcon.style.display = 'block';
+        if (elements.themeCheckbox) {
+            elements.themeCheckbox.checked = (state.theme === 'light');
         }
         localStorage.setItem('theme', state.theme);
     }
 
-    function toggleTheme() {
-        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    function handleThemeChange(e) {
+        state.theme = e.target.checked ? 'light' : 'dark';
         applyTheme();
         showToast(`Switched to ${state.theme} mode`);
     }
@@ -167,6 +164,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Card Rendering ---
+    function highlightSearchMatches(htmlContent, query) {
+        if (!query || !query.trim()) return htmlContent;
+        const escapedQuery = query.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const regex = new RegExp(`(?![^<>]*>)(${escapedQuery})`, 'gi');
+        return htmlContent.replace(regex, '<mark>$1</mark>');
+    }
+
     function renderCards() {
         const filtered = state.releases.filter(item => {
             // Category filter
@@ -182,6 +186,17 @@ document.addEventListener('DOMContentLoaded', () => {
             return matchesCategory && matchesSearch;
         });
 
+        // Set state for Select All Visible button
+        if (elements.btnSelectAllVisible) {
+            if (filtered.length === 0) {
+                elements.btnSelectAllVisible.style.display = 'none';
+            } else {
+                elements.btnSelectAllVisible.style.display = 'block';
+                const allSelected = filtered.every(item => state.selectedIds.has(item.id));
+                elements.btnSelectAllVisible.textContent = allSelected ? "Deselect All" : "Select All";
+            }
+        }
+
         if (filtered.length === 0) {
             elements.notesGrid.innerHTML = '';
             elements.noResults.style.display = 'flex';
@@ -194,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.notesGrid.innerHTML = filtered.map(item => {
             const isSelected = state.selectedIds.has(item.id);
             const relativeTime = getRelativeTime(item.updated_iso);
+            const highlightedHtml = highlightSearchMatches(item.html, state.searchQuery);
             
             return `
                 <article class="note-card ${isSelected ? 'selected' : ''}" data-id="${item.id}">
@@ -213,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </div>
                     <div class="note-body">
-                        ${item.html}
+                        ${highlightedHtml}
                     </div>
                     <div class="note-footer">
                         <button class="btn btn-secondary btn-sm btn-copy-card" data-id="${item.id}" title="Copy description text">
@@ -249,6 +265,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const item = state.releases.find(r => r.id === id);
                 if (item) {
                     copyToClipboard(item.text);
+                    
+                    // Inline visual success feedback
+                    btn.classList.add('copied');
+                    const origText = btn.textContent;
+                    btn.textContent = "✓ Copied!";
+                    btn.disabled = true;
+                    
+                    setTimeout(() => {
+                        btn.classList.remove('copied');
+                        btn.textContent = origText;
+                        btn.disabled = false;
+                    }, 2000);
+                    
                     showToast("Description copied to clipboard!");
                 }
             });
@@ -508,8 +537,73 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast("Opened X (Twitter) composition tab!");
     }
 
+    // --- CSV Export Utility ---
+    function exportToCSV() {
+        let itemsToExport = [];
+        const hasSelection = state.selectedIds.size > 0;
+        
+        if (hasSelection) {
+            itemsToExport = state.releases.filter(item => state.selectedIds.has(item.id));
+        } else {
+            const q = state.searchQuery.toLowerCase();
+            itemsToExport = state.releases.filter(item => {
+                const matchesCategory = state.currentFilter === 'all' || item.type === state.currentFilter;
+                const matchesSearch = !q || 
+                    item.date.toLowerCase().includes(q) ||
+                    item.type.toLowerCase().includes(q) ||
+                    item.text.toLowerCase().includes(q);
+                return matchesCategory && matchesSearch;
+            });
+        }
+        
+        if (itemsToExport.length === 0) {
+            showToast("No updates to export!");
+            return;
+        }
+        
+        const headers = ["Date", "Type", "Description"];
+        const escapeCSV = (str) => {
+            if (!str) return '""';
+            const escaped = str.replace(/"/g, '""');
+            return `"${escaped}"`;
+        };
+        
+        const rows = itemsToExport.map(item => [
+            escapeCSV(item.date),
+            escapeCSV(item.type),
+            escapeCSV(item.text)
+        ]);
+        
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.join(','))
+        ].join('\n');
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        
+        const filename = hasSelection ? 
+            `bigquery_release_notes_selected_${new Date().toISOString().slice(0,10)}.csv` :
+            `bigquery_release_notes_${state.currentFilter}_${new Date().toISOString().slice(0,10)}.csv`;
+            
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        showToast(`Exported ${itemsToExport.length} updates to CSV!`);
+    }
+
     // --- Event Handlers ---
-    elements.themeToggle.addEventListener('click', toggleTheme);
+    if (elements.themeCheckbox) {
+        elements.themeCheckbox.addEventListener('change', handleThemeChange);
+    }
+    if (elements.btnExportCsv) {
+        elements.btnExportCsv.addEventListener('click', exportToCSV);
+    }
     
     elements.btnRefresh.addEventListener('click', () => {
         loadReleases(true);
@@ -579,6 +673,62 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.btnCancelModal.addEventListener('click', closeModal);
     elements.btnCloseModal.addEventListener('click', closeModal);
     elements.btnPublishTweet.addEventListener('click', publishTweet);
+
+    // Reset Filters listener
+    if (elements.btnResetFilters) {
+        elements.btnResetFilters.addEventListener('click', () => {
+            elements.searchInput.value = '';
+            state.searchQuery = '';
+            elements.clearSearch.style.display = 'none';
+            
+            // Reset filters pill
+            elements.filterPills.forEach(p => {
+                p.classList.remove('active');
+                p.setAttribute('aria-checked', 'false');
+            });
+            const allPill = document.querySelector('.pill[data-filter="all"]');
+            if (allPill) {
+                allPill.classList.add('active');
+                allPill.setAttribute('aria-checked', 'true');
+            }
+            state.currentFilter = 'all';
+            
+            renderCards();
+            showToast("Search and filters reset!");
+        });
+    }
+
+    // Toggle Select All Visible listener
+    if (elements.btnSelectAllVisible) {
+        elements.btnSelectAllVisible.addEventListener('click', () => {
+            const filtered = state.releases.filter(item => {
+                const matchesCategory = state.currentFilter === 'all' || item.type === state.currentFilter;
+                const q = state.searchQuery.toLowerCase();
+                const matchesSearch = !q || 
+                    item.date.toLowerCase().includes(q) ||
+                    item.type.toLowerCase().includes(q) ||
+                    item.text.toLowerCase().includes(q);
+                return matchesCategory && matchesSearch;
+            });
+            
+            if (filtered.length === 0) return;
+            
+            const allSelected = filtered.every(item => state.selectedIds.has(item.id));
+            
+            if (allSelected) {
+                // Deselect visible
+                filtered.forEach(item => state.selectedIds.delete(item.id));
+                showToast("Deselected visible updates");
+            } else {
+                // Select visible
+                filtered.forEach(item => state.selectedIds.add(item.id));
+                showToast(`Selected ${filtered.length} updates`);
+            }
+            
+            updateFloatingBar();
+            renderCards();
+        });
+    }
 
     // Close modal on click outside content
     elements.tweetModal.addEventListener('click', (e) => {

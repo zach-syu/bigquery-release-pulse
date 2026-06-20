@@ -40,17 +40,16 @@
                         </svg>
                     </button>
                     
-                    <button id="theme-toggle" class="btn btn-secondary btn-icon" title="Toggle Light/Dark Mode" aria-label="Toggle Theme">
-                        <!-- Moon Icon -->
-                        <svg class="icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                        </svg>
-                        <!-- Sun Icon -->
-                        <svg class="icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-                            <circle cx="12" cy="12" r="5"/>
-                            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1V12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                        </svg>
-                    </button>
+                    <div class="theme-switch-wrapper">
+                        <span class="theme-label-text">Theme</span>
+                        <label class="theme-switch" for="theme-checkbox" title="Toggle Light/Dark Mode">
+                            <input type="checkbox" id="theme-checkbox">
+                            <div class="slider round">
+                                <svg class="slider-icon moon-icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                <svg class="slider-icon sun-icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1v10h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                            </div>
+                        </label>
+                    </div>
                 </div>
             </div>
         </header>
@@ -71,14 +70,25 @@
                 </div>
 
                 <div class="filters-container">
-                    <span class="filters-label">Filter:</span>
-                    <div class="filter-pills" role="radiogroup" aria-label="Filter updates by type">
-                        <button class="pill active" data-filter="all" role="radio" aria-checked="true">All</button>
-                        <button class="pill" data-filter="Feature" role="radio" aria-checked="false">Features</button>
-                        <button class="pill" data-filter="Fix" role="radio" aria-checked="false">Fixes</button>
-                        <button class="pill" data-filter="Announcement" role="radio" aria-checked="false">Announcements</button>
-                        <button class="pill" data-filter="Deprecation" role="radio" aria-checked="false">Deprecations</button>
-                        <button class="pill" data-filter="General" role="radio" aria-checked="false">General</button>
+                    <div class="filters-left">
+                        <span class="filters-label">Filter:</span>
+                        <div class="filter-pills" role="radiogroup" aria-label="Filter updates by type">
+                            <button class="pill active" data-filter="all" role="radio" aria-checked="true">All</button>
+                            <button class="pill" data-filter="Feature" role="radio" aria-checked="false">Features</button>
+                            <button class="pill" data-filter="Fix" role="radio" aria-checked="false">Fixes</button>
+                            <button class="pill" data-filter="Announcement" role="radio" aria-checked="false">Announcements</button>
+                            <button class="pill" data-filter="Deprecation" role="radio" aria-checked="false">Deprecations</button>
+                            <button class="pill" data-filter="General" role="radio" aria-checked="false">General</button>
+                        </div>
+                        <button id="btn-select-all-visible" class="btn btn-secondary btn-sm" style="margin-left: 0.5rem;" title="Select all currently displayed updates">Select All</button>
+                    </div>
+                    <div class="filters-actions">
+                        <button id="btn-export-csv" class="btn btn-secondary btn-sm" title="Export displayed updates to CSV">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                            </svg>
+                            Export CSV
+                        </button>
                     </div>
                 </div>
             </section>
@@ -116,6 +126,7 @@
                     </div>
                     <h3>No updates found</h3>
                     <p>Try refining your search terms or selecting a different filter.</p>
+                    <button id="btn-reset-filters" class="btn btn-primary btn-sm" style="margin-top: 1rem;">Reset Search & Filters</button>
                 </div>
             </section>
         </main>
