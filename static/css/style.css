@@ -341,6 +341,7 @@ a:hover {
     border-radius: 0.5rem;
     border: 1px solid transparent;
     cursor: pointer;
+    text-decoration: none !important;
     transition: all var(--transition-fast);
 }
 

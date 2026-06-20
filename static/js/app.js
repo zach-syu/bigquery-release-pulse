@@ -419,6 +419,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (elements.mockTweetTextContent) {
             elements.mockTweetTextContent.innerHTML = formatTweetTextForPreview(text);
         }
+
+        // Update X Share Link href
+        updateXShareLink(text);
     }
 
     // --- Smart Truncate Algorithm ---
@@ -524,17 +527,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- Web Intent triggers ---
-    function publishTweet() {
-        const text = elements.tweetText.value;
-        if (text.length > 280) {
-            showToast("Cannot publish: text exceeds 280 characters limit");
+    function updateXShareLink(text) {
+        if (elements.btnPublishTweet) {
+            if (text.length > 280) {
+                elements.btnPublishTweet.removeAttribute('href');
+                elements.btnPublishTweet.style.pointerEvents = 'none';
+                elements.btnPublishTweet.style.opacity = '0.5';
+            } else {
+                const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+                elements.btnPublishTweet.setAttribute('href', intentUrl);
+                elements.btnPublishTweet.style.pointerEvents = 'auto';
+                elements.btnPublishTweet.style.opacity = '1';
+            }
+        }
+    }
+
+    function publishTweet(e) {
+        if (!elements.btnPublishTweet.getAttribute('href')) {
+            e.preventDefault();
             return;
         }
-        
-        const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-        window.open(intentUrl, '_blank', 'noopener,noreferrer');
         elements.tweetModal.style.display = 'none';
-        showToast("Opened X (Twitter) composition tab!");
+        showToast("Opening X (Twitter) composition tab...");
     }
 
     // --- CSV Export Utility ---
